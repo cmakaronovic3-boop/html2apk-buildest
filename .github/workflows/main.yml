@@ -4,34 +4,42 @@ name: HTML2APK Build
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: Build Android APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download repository
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Set up Java
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
-      - name: Find Android project
+      - name: Locate Android project
         run: |
-          echo "Project files:"
+          echo "Repository contents:"
           ls -la
-          echo "Gradle files:"
-          find . -maxdepth 6 -type f \( -name "gradlew" -o -name "build.gradle" -o -name "build.gradle.kts" -o -name "settings.gradle" -o -name "settings.gradle.kts" \)
+          echo "Searching for Gradle wrapper..."
+          find . -type f -name gradlew
 
       - name: Build APK
         run: |
           GRADLEW=$(find . -type f -name gradlew | head -n 1)
+
           if [ -z "$GRADLEW" ]; then
-            echo "ERROR: gradlew not found. Android project is missing."
+            echo "ERROR: gradlew not found!"
+            echo "The repository does not contain a complete Android project."
             exit 1
           fi
+
           chmod +x "$GRADLEW"
           cd "$(dirname "$GRADLEW")"
           ./gradlew assembleDebug --no-daemon
@@ -39,7 +47,7 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: HTML2APK
+          name: HTML2APK-APK
           path: '**/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
           
