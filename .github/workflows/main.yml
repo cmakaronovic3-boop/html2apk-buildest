@@ -1,5 +1,5 @@
 
-name: HTML2APK 1.1 - Build APK
+name: HTML2APK 1.1.1 - Build APK
 
 on:
   workflow_dispatch:
@@ -30,12 +30,9 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Extract ZIP
+      - name: Extract fixed project
         run: |
-          sudo apt-get update
-          sudo apt-get install -y unzip
-          mkdir -p buildsrc
-          unzip -o HTML2APK_Project_1.1.zip -d buildsrc
+          unzip -o HTML2APK_1.1.1_FIXED.zip -d buildsrc
 
       - name: Find Android project
         id: project
@@ -43,14 +40,12 @@ jobs:
           FILE=$(find buildsrc -type f -name settings.gradle | head -n 1)
 
           if [ -z "$FILE" ]; then
-            echo "ERROR: settings.gradle not found in ZIP"
+            echo "ERROR: settings.gradle not found"
             find buildsrc -maxdepth 5 -type f
             exit 1
           fi
 
-          DIR=$(dirname "$FILE")
-          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
-          echo "Project found: $DIR"
+          echo "dir=$(dirname "$FILE")" >> "$GITHUB_OUTPUT"
 
       - name: Build APK
         working-directory: ${{ steps.project.outputs.dir }}
@@ -60,18 +55,13 @@ jobs:
         run: |
           mkdir -p output
           APK=$(find buildsrc -type f -path '*/app/build/outputs/apk/debug/*.apk' | head -n 1)
-
-          if [ -z "$APK" ]; then
-            echo "ERROR: APK was not created"
-            exit 1
-          fi
-
-          cp "$APK" output/HTML2APK-1.1.apk
+          test -n "$APK"
+          cp "$APK" output/HTML2APK-1.1.1.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: HTML2APK-1.1
-          path: output/HTML2APK-1.1.apk
+          name: HTML2APK-1.1.1
+          path: output/HTML2APK-1.1.1.apk
           if-no-files-found: error
           
