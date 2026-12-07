@@ -30,13 +30,27 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Find Android project
+        id: project
+        run: |
+          FILE=$(find . -type f -name settings.gradle -not -path '*/.gradle/*' | head -n 1)
+          if [ -z "$FILE" ]; then
+            echo "ERROR: settings.gradle not found"
+            find . -maxdepth 4 -type f | head -100
+            exit 1
+          fi
+          DIR=$(dirname "$FILE")
+          echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+          echo "Project folder: $DIR"
+
       - name: Build APK
+        working-directory: ${{ steps.project.outputs.dir }}
         run: gradle assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: HTML2APK-1.1
-          path: app/build/outputs/apk/debug/*.apk
+          path: '**/app/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
           
