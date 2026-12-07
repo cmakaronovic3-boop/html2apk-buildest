@@ -1,12 +1,8 @@
 
-name: Build HTML2APK
+name: HTML2APK Build
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '**.zip'
-      - '.github/workflows/main.yml'
 
 jobs:
   build:
@@ -16,31 +12,34 @@ jobs:
       - name: Download repository
         uses: actions/checkout@v4
 
-      - name: Extract project ZIP
-        run: |
-          unzip -o HTML2APK_Android_Project.zip -d project
-          find project -name settings.gradle -o -name settings.gradle.kts
-
-      - name: Setup Java
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
+      - name: Find Android project
+        run: |
+          echo "Project files:"
+          ls -la
+          echo "Gradle files:"
+          find . -maxdepth 6 -type f \( -name "gradlew" -o -name "build.gradle" -o -name "build.gradle.kts" -o -name "settings.gradle" -o -name "settings.gradle.kts" \)
 
       - name: Build APK
         run: |
-          PROJECT_DIR=$(find project -name settings.gradle -o -name settings.gradle.kts | head -n 1 | xargs dirname)
-          gradle -p "$PROJECT_DIR" assembleDebug
+          GRADLEW=$(find . -type f -name gradlew | head -n 1)
+          if [ -z "$GRADLEW" ]; then
+            echo "ERROR: gradlew not found. Android project is missing."
+            exit 1
+          fi
+          chmod +x "$GRADLEW"
+          cd "$(dirname "$GRADLEW")"
+          ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: HTML2APK
-          path: project/**/build/outputs/apk/debug/*.apk
+          path: '**/build/outputs/apk/debug/*.apk'
           if-no-files-found: error
           
